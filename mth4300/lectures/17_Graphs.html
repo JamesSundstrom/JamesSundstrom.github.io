@@ -1,0 +1,127 @@
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Lecture 17: Graphs</title>
+        <link rel="stylesheet" href="../style.css">
+    </head>
+    <body>
+        <script>
+            window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']]
+            }
+            };
+        </script>
+        <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
+        <div class="top-bar"><a href="../mth4300.html">🏠 Back to Math 4300 homepage</a>
+        </div>
+        <div class="content">
+            <h1>Lecture 17: Graphs</h1>
+
+            <p>
+                A <i>graph</i> is a collection of <i>vertices</i> (i.e., nodes) connected by <i>edges</i>.
+                The graph may be <i>undirected</i> (meaning that an edge between two vertices is 
+                considered a connection in either direction) or <i>directed</i> (meaning that an edge is 
+                only considered a connection in one direction). Many types of data in the real world can 
+                be naturally represented by graphs, so graph algorithms are extremely important in 
+                practical applications.
+            </p>
+
+            <p>
+                We've already seen one example of a graph -- a tree is a type of graph, because it 
+                has vertices and edges connecting those vertices. (We usually think of trees as undirected 
+                graphs, though we could consider them as directed by considering each edge to point from 
+                parent to child.) More specifically, it's an <i>acyclic</i> undirected graph. An acyclic 
+                graph is a graph in which it's impossible to follow the edges to get back to where you 
+                started. In fact, it can be proven that the only connected acyclic undirected graphs are 
+                trees.
+            </p>
+
+            <p>
+                Here are two examples of graphs that are not trees:
+            </p>
+
+            <center><img src="graphs.png" style="max-width: 50%;" alt="An undirected graph and a directed graph"></center>
+
+            <p>
+                The graph on the left is an undirected graph. It is obviously not acyclic; you can see that 
+                it has many cycles. The graph on the right is a directed graph. In fact, it's a directed 
+                acyclic graph. (There's a fairly easy way to prove that it's acyclic -- can you see it?) 
+                Directed acyclic graphs are important enough in computer science that this is commonly 
+                abbreviated as <i>DAG</i>.
+            </p>
+
+            <h2>Examples</h2>
+
+            <ul>
+                <li>
+                    You could represent the countries on a map as vertices of an undirected graph, with 
+                    an edge between two countries if they share a border. In this way, the classic problem 
+                    of coloring a graph such that no two bordering countries are the same color can be 
+                    turned into a problem in graph theory. You may have heard of the Four Color Theorem 
+                    in graph theory, which states that every map can be colored using only four colors.
+                </li>
+                <li>
+                    When planning your class schedule for each semester, you could represent your 
+                    required courses in a directed graph, with each course being a vertex, and a node 
+                    from course A to course B if A is a prerequisite for B. (Will this graph be 
+                    acyclic? Why is the answer to that question important?) Then the problem of choosing 
+                    a viable order to take your courses is related to the problem of topological sorting -- 
+                    sorting the vertices of a graph so that if there is an edge connecting vertex $i$ and 
+                    vertex $j$, then $i$ is sorted before $j$. 
+                </li>
+                <li>
+                    In a navigation app, locations could be represented by vertices, with an edge between 
+                    them if it's possible to travel directly from one location to another. This would 
+                    need to be a directed graph, since one-way streets exist. We could add extra information 
+                    to the graph so that each edge includes information about how long it takes to travel 
+                    between the vertices. (Such a graph is called a <i>weighted</i> graph.) Then the problem 
+                    of choosing a good route becomes another graph theory problem: finding the minimum-weight 
+                    path from one vertex to another.
+                </li>
+            </ul>
+
+            <h2>Representing a graph in a computer</h2>
+
+            <p>
+                Consider a graph with $V$ vertices and $E$ edges. How could you represent that in 
+                a computer program?
+            </p>
+
+            <p>
+                Representing the vertices of a graph is fairly easy: the vertices can 
+                be represented by the numbers $0, 1, \dotsc, V-1$. Representing the edges can be a little 
+                bit trickier, because making the optimal choice may require you to have practical knowledge 
+                about what type of graphs your code is likely to be applied to. There are two main ways 
+                of representing the vertices.
+            </p>
+
+            <p>
+                In an <i>adjacency-list</i> representation, for each vertex we maintain a list of all the 
+                vertices that it connects to. For example, if we want to know whether vertex 2 connects
+                to vertex 5, we can check the adjacency list for 2 to see whether it contains 5.
+            </p>
+
+            <p>
+                In an <i>adjacency-matrix</i> representation, we maintain a $V \times V$ matrix 
+                <code>adj</code>, where <code>adj[i][j]</code> is <code>true</code> if there is an edge 
+                from vertex $i$ to vertex $j$, and <code>false</code> otherwise. Thus, if we want to know 
+                whether vertex 2 connects to vertex 5, we simply check <code>adj[2][5]</code>.
+            </p>
+
+            <p>
+                Obviously, the advantage of the adjacency-matrix representation is speed: checking whether 
+                there is an edge from vertex $i$ to vertex $j$ is a $O(1)$ operation. But a potential downside 
+                is memory usage: storing a $V \times V matrix takes $\Theta(V^2)$ memory. (Note that that's a 
+                $\Theta$, not an $O$ -- even if the actual number of edges is much less than $V^2$, you still 
+                need $\Theta(V^2)$ memory.) The adjacency-list representation is less time-efficient, but it 
+                can be more memory-efficient for graphs where $E$ is much less than $V^2$. (Such graphs are 
+                called <i>sparse</i>; the opposite is a <i>dense</i> graph.) The adjacency-list representation 
+                requires $\Theta(E+V)$ memory.
+            </p>
+
+        </div> <!-- /.content -->
+        <script type="text/javascript" src="../codeblock.js"></script>
+    </body>
+</html>
