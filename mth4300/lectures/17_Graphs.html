@@ -121,6 +121,137 @@
                 requires $\Theta(E+V)$ memory.
             </p>
 
+            <p>
+                The below code implements the creation of graphs using both representations. Note that both 
+                versions are implemented as subclasses of a pure virtual base class <code>Graph</code>. This 
+                serves an important practical purpose: any code that is supposed to work with a graph can be 
+                provided a <code>Graph*</code>, and it will work with either representation. In this way, we 
+                can write code that uses graphs without needing to know in advance which representation the 
+                graph will use. 
+            </p>
+
+            <code-box data-codeId="graphCreation"><pre>#include &lt;vector>
+#include &lt;list>
+#include &lt;algorithm>
+
+class Graph {
+protected:
+    std::size_t size_;
+    bool isDirected_;
+public:
+    Graph(std::size_t size, bool dir) : size_{size}, isDirected_{dir} {}
+    std::size_t size() const { return size_; }
+    bool isDirected() const { return isDirected_; }
+    virtual void addEdge(std::size_t i, std::size_t j) = 0;
+    virtual void removeEdge(std::size_t i, std::size_t j) = 0;
+    virtual bool hasEdge(std::size_t i, std::size_t j) const = 0;
+};
+
+class AdjacencyMatrixGraph : public Graph {
+private:
+    std::vector&lt;std::vector&lt;bool>> adj;
+public:
+    AdjacencyMatrixGraph(std::size_t size, bool dir) : 
+        Graph(size, dir), adj(size, std::vector&lt;bool>(size, false)) {}
+    void addEdge(std::size_t i, std::size_t j) override {
+        adj[i][j] = true;
+        if (!isDirected_) adj[j][i] = true;
+    }
+    void removeEdge(std::size_t i, std::size_t j) override {
+        adj[i][j] = false;
+        if (!isDirected_) adj[j][i] = false;
+    }
+    bool hasEdge(std::size_t i, std::size_t j) const override { return adj[i][j]; }
+};
+
+class AdjacencyListGraph : public Graph {
+private:
+    std::vector&lt;std::list&lt;std::size_t>> adj;
+public:
+    AdjacencyListGraph(std::size_t size, bool dir) : 
+        Graph(size, dir), adj(size, std::list&lt;std::size_t>()) {}
+    void addEdge(std::size_t i, std::size_t j) override {
+        if (std::find(adj[i].begin(), adj[i].end(), j) != adj[i].end()) return;
+        adj[i].push_back(j);
+        if (!isDirected_) adj[j].push_back(i);
+    }
+    void removeEdge(std::size_t i, std::size_t j) override {
+        auto it = std::find(adj[i].begin(), adj[i].end(), j);
+        if (it == adj[i].end()) return;
+        adj[i].erase(it);
+        if (isDirected_) return;
+        it = std::find(adj[j].begin(), adj[j].end(), i);
+        adj[j].erase(it);
+    }
+    bool hasEdge(std::size_t i, std::size_t j) const override { 
+        return std::find(adj[i].begin(), adj[i].end(), j) != adj[i].end();
+    }
+};</pre></code-box>
+
+            <p>
+                Of course, this code isn't very interesting yet, because it doesn't actually solve any problems 
+                with the graph: all it does is store the graph. We'll worry about that next. For now, you can 
+                run the below code if you want to test that all four types of graph (directed/undirected with 
+                adjacency matrix/list) work as expected:
+            </p>
+
+            <code-box data-codeId="testGraphCreation"><pre>#include &lt;iostream>
+
+int main() {
+    std::size_t size = 4;
+    AdjacencyMatrixGraph g0(size, true), g1(size, false);
+    AdjacencyListGraph g2(size, true), g3(size, false);
+    std::vector&lt;Graph*> graphs{&g0, &g1, &g2, &g3};
+    for (auto ptr : graphs) {
+        ptr->addEdge(0, 3);  // 0 --> 1 --> 2 --> 3 (Directed)
+        ptr->addEdge(0, 1);  // or 
+        ptr->addEdge(1, 2);  // 0 -- 1 -- 2 -- 3 (Undirected)
+        ptr->addEdge(2, 3);
+        ptr->removeEdge(0, 3);
+    }
+    for (auto ptr : graphs)
+        std::cout << ptr->size() << ' ';        // 4 4 4 4 
+    std::cout << std::boolalpha << std::endl;
+    for (auto ptr : graphs) 
+        std::cout << ptr->isDirected() << ' ';  // true false true false
+    std::cout << std::endl;
+    for (auto ptr : graphs)
+        std::cout << ptr->hasEdge(2, 3) << ' '; // true true true true
+    std::cout << std::endl;
+    for (auto ptr : graphs)
+        std::cout << ptr->hasEdge(3, 2) << ' '; // false true false true
+    std::cout << std::endl;
+    for (auto ptr : graphs)
+        std::cout << ptr->hasEdge(0, 3) << ' '; // false false false false
+    std::cout << std::endl;
+    for (auto ptr : graphs)
+        std::cout << ptr->hasEdge(3, 0) << ' '; // false false false false
+    std::cout << std::endl;
+    return 0;
+}</pre></code-box>
+
+            <p>
+                The <i>in-degree</i> of a vertex in a directed graph is the number of edges that point into that vertex. 
+                The <i>out-degree</i> of a vertex is the number of edges that point out of that vertex. (In an undirected 
+                graph, these two numbers are the same, so we refer simply to the <i>degree</i>.)
+            </p>
+
+            <h2>Exercise</h2>
+
+            <p>
+                We say that a vertex is a <i>universal sink</i> of a graph if it has out-degree zero and in-degree $V-1$. 
+                (In other words, no edge points out of the sink, and every other vertex has an edge pointing into the sink.) 
+                Using the classes above, write a function <code>bool hasUniversalSink(Graph* g)</code> that determines 
+                whether a graph has a universal sink. (Of course, the answer is automatically <code>false</code> for an undirected 
+                graph.)
+            </p>
+
+            <p>
+                Can you make your algorithm run in $O(V)$ time for a graph represented by an adjacency matrix? The fact that it's 
+                possible to do so is perhaps a little surprising; most algorithms on an adjacency matrix take $\Omega(V^2)$ time, 
+                since that's the number of entries in the matrix.
+            </p>
+
         </div> <!-- /.content -->
         <script type="text/javascript" src="../codeblock.js"></script>
     </body>
