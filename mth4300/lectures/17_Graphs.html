@@ -236,7 +236,7 @@ int main() {
                 graph, these two numbers are the same, so we refer simply to the <i>degree</i>.)
             </p>
 
-            <h2>Exercise</h2>
+            <h2>Universal Sink Exercise</h2>
 
             <p>
                 We say that a vertex is a <i>universal sink</i> of a graph if it has out-degree zero and in-degree $V-1$. 
@@ -247,10 +247,381 @@ int main() {
             </p>
 
             <p>
+                Alternatively, we could define <code>hasUniversalSink</code> as a member function of the <code>Graph</code> class.
+                However, it's not a particularly important graph algorithm, so we'll leave it outside the class to avoid 
+                cluttering our code.
+            </p>
+
+            <p>
                 Can you make your algorithm run in $O(V)$ time for a graph represented by an adjacency matrix? The fact that it's 
                 possible to do so is perhaps a little surprising; most algorithms on an adjacency matrix take $\Omega(V^2)$ time, 
                 since that's the number of entries in the matrix.
             </p>
+
+            <h2>Breadth-first search</h2>
+
+            <p>
+                In many contexts, we will want to know which vertices of a graph are reachable starting from a given 
+                <i>source</i> vertex $s$, and/or the distance (smallest number of edges) from $s$ to each reachable 
+                vertex. We can use breadth-first search to construct a <i>breadth-first tree</i> with root $s$ that 
+                contains all reachable vertices $v$, such that the path from $s$ to $v$ is always a "shortest path" 
+                from $s$ to $v$ in the original graph. The algorithm works for both undirected and directed graphs.
+            </p>
+
+            <p>
+                The algorithm follows the same basic strategy as breadth-first search for trees, except that there's 
+                one additional complication. A tree has no cycles, so we didn't need to worry about our search getting 
+                caught in a loop, going around the same cycle multiple times. Since a graph can contain cycles, we 
+                will need to make sure we don't revisit a node that we've already checked, so we need to keep track 
+                of the nodes we've found. We keep an array of booleans to remember which vectors have already been 
+                found. (The CLRS textbook suggests that we keep track of three states -- white, gray, and black -- 
+                to distinguish between nodes that have been found but not added to the tree yet and nodes that have 
+                been added to the tree. This distinction can make it easier to talk about the algorithm and prove 
+                that the algorithm works as intended, but isn't necessary to make the algorithm work.)
+            </p>
+
+            <p>
+                Specifically, there are three situations a node could be in: we might not have reached it yet, we might 
+                have already added it to the breadth-first tree, or we might have reached it but not added it to the 
+                breadth-first tree yet. (Since this is a breadth-first search, we completely finish adding one level 
+                to the tree before adding the next level, so we don't necessarily add vertices as soon as we find them.)
+                We can represent this by coloring the nodes white (not reached yet), black (added to tree), or gray 
+                (found but not added). Each time we "find" a vertex, we check its color to make sure that we haven't 
+                already found it before adding it to the queue.
+            </p>
+
+            <p>
+                Below, we add a simple BFS algorithm to our <code>Graph</code> class. Note that we also add a 
+                method <code>adjacent(i)</code> which returns the list of vertices adjacent to (i.e., reachable 
+                from) vertex <code>i</code>. (For the adjacency-list representation, this is trivial; for the 
+                adjacency-matrix representation, we need to build it from the matrix.)
+            </p>
+
+            <p>
+                The version of the BFS algorithm below returns a vector <code>p</code> such that <code>p[v]</code> 
+                is the predecessor of <code>v</code> in the breadth-first tree. In other words, <code>u</code> 
+                is the parent of every vertex <code>v</code> such that <code>p[v] == u</code>. Therefore, if we 
+                want the actual breadth-first tree, we can easily construct it from this data. 
+            </p>
+
+            <p>
+                If we want to know the distance from the source to <code>v</code>, we can determine that by tracing 
+                backward through the tree, from <code>v</code> to <code>p[v]</code> to <code>p[p[v]]</code>, etc., 
+                until we reach the source. Note that this gives us not just the distance, but a shortest path 
+                from the source to <code>v</code>.
+            </p>
+            <p>
+                Thus we can determine the distance by retracing the path. But that could potentially be time-consuming;
+                we might simply want to know the distance without needing to trace the whole path. If the distance is important 
+                to us, we could easily modify our BFS algorithm to return two arrays, one containing the predecessors 
+                and one containing the distances, so that we could look up the distances in $O(1)$ time after BFS 
+                is complete.
+            </p>
+
+            <p>
+                If you're feeling picky, you might demand a proof that this algorithm really does give the 
+                shortest distance. We start at the source vertex, which is a distance zero from itself. Then 
+                the next level of the breadth-first trees consists of everything reachable from the source, 
+                which are precisely the vertices at a distance of 1. Then the next level consists of everything 
+                reachable from the level-1 nodes (that haven't already been reached), i.e., everything at a 
+                distance 2 from the source. Continuing in this way, you can prove that everything in level $i$
+                of the breadth-first tree has distance $i$ from the source.
+            </p>
+
+            <p>
+                If a node <code>v</code> is not reachable from the source vertex, we indicate that by having 
+                <code>p[v]</code> be an out-of-range value. If we had used signed ints, we could use $-1$ as the 
+                out-of-range value; since we use unsigned ints to represent vertices, we use <code>size_</code> 
+                as the out-of-range value.
+            </p>
+
+
+
+            <code-box data-codeId="BFS"><pre>#include &lt;vector>
+#include &lt;list>
+#include &lt;algorithm>
+#include &lt;queue>
+#include &lt;stdexcept>
+
+class Graph {
+protected:
+    std::size_t size_;
+    bool isDirected_;
+public:
+    Graph(std::size_t size, bool dir) : size_{size}, isDirected_{dir} {}
+    std::size_t size() const { return size_; }
+    bool isDirected() const { return isDirected_; }
+    virtual void addEdge(std::size_t i, std::size_t j) = 0;
+    virtual void removeEdge(std::size_t i, std::size_t j) = 0;
+    virtual bool hasEdge(std::size_t i, std::size_t j) const = 0;
+    virtual std::list&lt;std::size_t> adjacent(std::size_t i) const = 0;
+    std::vector&lt;std::size_t> bfs(std::size_t s);
+};
+
+std::vector&lt;std::size_t> Graph::bfs(std::size_t s) {
+    if (s >= size_) throw std::invalid_argument("BFS source out of range");
+    std::vector&lt;std::size_t> predecessor(size_, size_);
+    std::vector&lt;bool> found(size_, false);
+    std::queue&lt;std::size_t> vertices;
+    vertices.push(s);
+    found[s] = true;
+    while (!vertices.empty()) {
+        std::size_t u = vertices.front();
+        vertices.pop();
+        for (const auto& v : adjacent(u)) {
+            if (found[v]) continue;
+            found[v] = true;
+            predecessor[v] = u;
+            vertices.push(v);
+        }
+    }
+    return predecessor;
+}
+
+class AdjacencyMatrixGraph : public Graph {
+private:
+    std::vector&lt;std::vector&lt;bool>> adj;
+public:
+    AdjacencyMatrixGraph(std::size_t size, bool dir) : 
+        Graph(size, dir), adj(size, std::vector&lt;bool>(size, false)) {}
+    void addEdge(std::size_t i, std::size_t j) override {
+        adj[i][j] = true;
+        if (!isDirected_) adj[j][i] = true;
+    }
+    void removeEdge(std::size_t i, std::size_t j) override {
+        adj[i][j] = false;
+        if (!isDirected_) adj[j][i] = false;
+    }
+    bool hasEdge(std::size_t i, std::size_t j) const override { return adj[i][j]; }
+    std::list&lt;std::size_t> adjacent(std::size_t i) const override {
+        std::list&lt;std::size_t> list;
+        for (std::size_t j = 0; j < size_; ++j) {
+            if (adj[i][j]) list.push_back(j);
+        }
+        return list;
+    }
+};
+
+class AdjacencyListGraph : public Graph {
+private:
+    std::vector&lt;std::list&lt;std::size_t>> adj;
+public:
+    AdjacencyListGraph(std::size_t size, bool dir) : 
+        Graph(size, dir), adj(size, std::list&lt;std::size_t>()) {}
+    void addEdge(std::size_t i, std::size_t j) override {
+        if (std::find(adj[i].begin(), adj[i].end(), j) != adj[i].end()) return;
+        adj[i].push_back(j);
+        if (!isDirected_) adj[j].push_back(i);
+    }
+    void removeEdge(std::size_t i, std::size_t j) override {
+        auto it = std::find(adj[i].begin(), adj[i].end(), j);
+        if (it == adj[i].end()) return;
+        adj[i].erase(it);
+        if (isDirected_) return;
+        it = std::find(adj[j].begin(), adj[j].end(), i);
+        adj[j].erase(it);
+    }
+    bool hasEdge(std::size_t i, std::size_t j) const override { 
+        return std::find(adj[i].begin(), adj[i].end(), j) != adj[i].end();
+    }
+    std::list&lt;std::size_t> adjacent(std::size_t i) const override {
+        return adj[i];
+    }
+};</pre></code-box>
+
+        <p>
+            We can test the above code with the below testing code:
+        </p>
+
+        <code-box data-codeId="BFSTestCode"><pre>#include &lt;iostream>
+
+int main() {
+    const std::size_t Size = 6;
+    Graph* g = new AdjacencyListGraph(Size, true);
+    g->addEdge(0, 1);
+    g->addEdge(0, 2);
+    g->addEdge(1, 3);
+    g->addEdge(2, 4);
+    g->addEdge(3, 2);
+    g->addEdge(3, 4);
+    g->addEdge(5, 2);
+    const auto p = g->bfs(0);
+    for (std::size_t i = 0; i < Size; ++i) {
+        std::cout << i << ": " << p[i] << std::endl;
+    }
+}</pre></code-box>
+
+        <h2>BFS Exercise</h2>
+
+        <p>
+            Before you run the above code, draw the given graph $G$, and use it to draw the 
+            breadth-first tree by hand. Predict what the above code will print before you 
+            run it.
+        </p>
+
+        <h2>Time complexity of BFS</h2>
+
+        <p>
+            Now we analyze the time complexity of BFS. It takes time $O(V)$ to initialize the 
+            <code>predecessor</code> vector (and the <code>distance</code> vector, if we want 
+            to do the version of BFS that tracks that also). Similarly, for each vertex, enqueueing it,
+            dequeueing it, labeling it found, and remembering its predecessor are all $O(1)$ operations,
+            for a total of $O(V)$ time. The only other operation is checking all the edges.
+        </p>
+
+        <p>
+            If our graph uses an adjacency-list representation, then we need only iterate over edges 
+            that are actually present in the list, so finding all the edges takes $O(E)$ time. Therefore 
+            the total time complexity is $O(E+V)$.
+        </p>
+
+        <p>
+            If our graph uses an adjacency-matrix representation, then the only way to determine which 
+            edges are/aren't present is to check <code>adj[i][j]</code> for each pair of vertices. This 
+            could take $O(V^2)$ times, so the total time complexity is $O(V^2)$. For a sparse graph, the 
+            adjacency-list representation is faster.
+        </p>
+
+        <h2>Depth-First Search</h2>
+
+        <p>
+            DFS can also be useful on graphs. Unlike with BFS, there is no guarantee that DFS finds the 
+            shortest path to a vertex, so the "predecessor" found by DFS is not necessarily the 
+            predecessor on a shortest path. Therefore, our version of DFS below won't bother keeping 
+            track of the predecessors -- it will only return booleans indicating whether each vertex 
+            is reachable from the given source vertex.
+        </p>
+
+        <p>
+            As with BFS, the DFS algorithm for graphs is substantially similar to the DFS algorithm 
+            for trees, except that we need to keep track of the nodes that we've found to avoid 
+            revisiting them.
+        </p>
+
+        <code-box data-codeId="DFS"><pre>#include &lt;vector>
+#include &lt;list>
+#include &lt;algorithm>
+#include &lt;queue>
+#include &lt;stdexcept>
+
+class Graph {
+protected:
+    std::size_t size_;
+    bool isDirected_;
+public:
+    Graph(std::size_t size, bool dir) : size_{size}, isDirected_{dir} {}
+    std::size_t size() const { return size_; }
+    bool isDirected() const { return isDirected_; }
+    virtual void addEdge(std::size_t i, std::size_t j) = 0;
+    virtual void removeEdge(std::size_t i, std::size_t j) = 0;
+    virtual bool hasEdge(std::size_t i, std::size_t j) const = 0;
+    virtual std::list&lt;std::size_t> adjacent(std::size_t i) const = 0;
+    std::vector&lt;std::size_t> bfs(std::size_t s) const;
+    std::vector&lt;bool> dfs(std::size_t s) const;
+private:
+    void dfsNodeHandler(std::size_t v, std::vector&lt;bool>& found) const;
+};
+
+std::vector&lt;std::size_t> Graph::bfs(std::size_t s) const {
+    if (s >= size_) throw std::invalid_argument("BFS source out of range");
+    std::vector&lt;std::size_t> predecessor(size_, size_);
+    std::vector&lt;bool> found(size_, false);
+    std::queue&lt;std::size_t> vertices;
+    vertices.push(s);
+    found[s] = true;
+    while (!vertices.empty()) {
+        std::size_t u = vertices.front();
+        vertices.pop();
+        for (const auto& v : adjacent(u)) {
+            if (found[v]) continue;
+            found[v] = true;
+            predecessor[v] = u;
+            vertices.push(v);
+        }
+    }
+    return predecessor;
+}
+
+std::vector&lt;bool> Graph::dfs(std::size_t src) const {
+    std::vector&lt;bool> found(size_, false);
+    dfsNodeHandler(src, found);
+    return found;
+}
+
+void Graph::dfsNodeHandler(std::size_t u, std::vector&lt;bool>& found) const {
+    found[u] = true;
+    for (int v : adjacent(u)) {
+        if (!found[v]) {
+            dfsNodeHandler(v, found);
+        }
+    }
+}
+
+class AdjacencyMatrixGraph : public Graph {
+private:
+    std::vector&lt;std::vector&lt;bool>> adj;
+public:
+    AdjacencyMatrixGraph(std::size_t size, bool dir) : 
+        Graph(size, dir), adj(size, std::vector&lt;bool>(size, false)) {}
+    void addEdge(std::size_t i, std::size_t j) override {
+        adj[i][j] = true;
+        if (!isDirected_) adj[j][i] = true;
+    }
+    void removeEdge(std::size_t i, std::size_t j) override {
+        adj[i][j] = false;
+        if (!isDirected_) adj[j][i] = false;
+    }
+    bool hasEdge(std::size_t i, std::size_t j) const override { return adj[i][j]; }
+    std::list&lt;std::size_t> adjacent(std::size_t i) const override {
+        std::list&lt;std::size_t> list;
+        for (std::size_t j = 0; j < size_; ++j) {
+            if (adj[i][j]) list.push_back(j);
+        }
+        return list;
+    }
+};
+
+class AdjacencyListGraph : public Graph {
+private:
+    std::vector&lt;std::list&lt;std::size_t>> adj;
+public:
+    AdjacencyListGraph(std::size_t size, bool dir) : 
+        Graph(size, dir), adj(size, std::list&lt;std::size_t>()) {}
+    void addEdge(std::size_t i, std::size_t j) override {
+        if (std::find(adj[i].begin(), adj[i].end(), j) != adj[i].end()) return;
+        adj[i].push_back(j);
+        if (!isDirected_) adj[j].push_back(i);
+    }
+    void removeEdge(std::size_t i, std::size_t j) override {
+        auto it = std::find(adj[i].begin(), adj[i].end(), j);
+        if (it == adj[i].end()) return;
+        adj[i].erase(it);
+        if (isDirected_) return;
+        it = std::find(adj[j].begin(), adj[j].end(), i);
+        adj[j].erase(it);
+    }
+    bool hasEdge(std::size_t i, std::size_t j) const override { 
+        return std::find(adj[i].begin(), adj[i].end(), j) != adj[i].end();
+    }
+    std::list&lt;std::size_t> adjacent(std::size_t i) const override {
+        return adj[i];
+    }
+};</pre></code-box>
+
+        <h2>DFS Exercise</h2>
+
+        <p>
+            If you run the above DFS algorithm on the graph from the previous exercise, what will you 
+            get if you run it with 0 as source? What if 5 is the source?
+        </p>
+
+        <h2>LeetCode Exercise</h2>
+
+        <p>Easy:</p>
+
+        <ul>
+            <li><a href="https://leetcode.com/problems/flood-fill/" target="_blank">733. Flood Fill</a></li>
+        </ul>
 
         </div> <!-- /.content -->
         <script type="text/javascript" src="../codeblock.js"></script>
