@@ -149,7 +149,38 @@ bool DirectedGraph::topologicalSortHandler(std::size_t u,
     return false;
 }</pre></code-box>
 
-        
+        <p>
+            You can test that this works with the following code:
+        </p>
+
+        <code-box data-codeId="testDFSTopoSort"><pre>#include &lt;iostream>
+
+int main() {
+    DirectedGraph g(9);
+    g.addEdge(3, 0);
+    g.addEdge(3, 2);
+    g.addEdge(7, 2);
+    g.addEdge(0, 2);
+    g.addEdge(0, 5);
+    g.addEdge(8, 5);
+    g.addEdge(8, 6);
+    g.addEdge(6, 4);
+    g.addEdge(5, 4);
+    //g.addEdge(4, 3);
+    auto sorted = g.topologicalSort();
+    for (std::size_t i : sorted) 
+        std::cout << i << ' ';
+    std::cout << std::endl;
+    return 0;
+}
+</pre></code-box>
+
+        <p>
+            This prints "8 7 6 3 1 0 5 4 2", which you can check is a valid topological sorting 
+            of the given graph. If you uncomment <code>g.addEdge(4, 3)</code>, that creates a 
+            cycle, and you can check that the code also detects that correctly (by printing a 
+            blank line).
+        </p>
 
 
         </div> <!-- /.content -->
