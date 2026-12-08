@@ -236,7 +236,12 @@ int main() {
                 graph, these two numbers are the same, so we refer simply to the <i>degree</i>.)
             </p>
 
-            <h2>Universal Sink Exercise</h2>
+            <h2 id="UniversalSinkExercise">
+                Universal Sink Exercise
+                <span style="font-weight: normal; font-size: 1rem;">
+                    (<a href="17_Graphs_Solutions.html#UniversalSinkExercise">Solution</a>)
+                </span>
+            </h2>
 
             <p>
                 We say that a vertex is a <i>universal sink</i> of a graph if it has out-degree zero and in-degree $V-1$. 
@@ -274,10 +279,10 @@ int main() {
                 caught in a loop, going around the same cycle multiple times. Since a graph can contain cycles, we 
                 will need to make sure we don't revisit a node that we've already checked, so we need to keep track 
                 of the nodes we've found. We keep an array of booleans to remember which vectors have already been 
-                found. (The CLRS textbook suggests that we keep track of three states -- white, gray, and black -- 
+                found. The CLRS textbook suggests that we keep track of three states -- white, gray, and black -- 
                 to distinguish between nodes that have been found but not added to the tree yet and nodes that have 
                 been added to the tree. This distinction can make it easier to talk about the algorithm and prove 
-                that the algorithm works as intended, but isn't necessary to make the algorithm work.)
+                that the algorithm works as intended, but isn't necessary to make the algorithm work.
             </p>
 
             <p>

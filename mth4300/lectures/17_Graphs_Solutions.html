@@ -1,0 +1,74 @@
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Lecture 17 Solutions</title>
+        <link rel="stylesheet" href="../style.css">
+    </head>
+    <body>
+        <div class="top-bar"><a href="../mth4300.html">🏠 Back to Math 4300 homepage</a>
+        </div>
+        <div class="content">
+            <h1>Lecture 17 Solutions</h1>
+
+
+            <h2 id="UniversalSinkExercise">
+                Universal Sink Exercise
+                <span style="font-weight: normal; font-size: 1rem;">
+                    (<a href="17_Graphs.html#UniversalSinkExercise">Back to lecture</a>)
+                </span>
+            </h2>
+
+            <p>
+                We say that a vertex is a <i>universal sink</i> of a graph if it has out-degree zero and in-degree $V-1$. 
+                (In other words, no edge points out of the sink, and every other vertex has an edge pointing into the sink.) 
+                Using the classes above, write a function <code>bool hasUniversalSink(Graph* g)</code> that determines 
+                whether a graph has a universal sink. (Of course, the answer is automatically <code>false</code> for an undirected 
+                graph.)
+            </p>
+
+            <p>
+                Alternatively, we could define <code>hasUniversalSink</code> as a member function of the <code>Graph</code> class.
+                However, it's not a particularly important graph algorithm, so we'll leave it outside the class to avoid 
+                cluttering our code.
+            </p>
+
+            <p>
+                Can you make your algorithm run in $O(V)$ time for a graph represented by an adjacency matrix? The fact that it's 
+                possible to do so is perhaps a little surprising; most algorithms on an adjacency matrix take $\Omega(V^2)$ time, 
+                since that's the number of entries in the matrix.
+            </p>
+
+            <p><b>Solution:</b></p>
+
+            <p>
+                The idea is that we start at vertex 0, and repeatedly follow edges to the lowest-numbered adjacent vertex 
+                with a higher number than our current vertex, until we can go no farther following this rule. If there is 
+                a universal sink, this algorithm will end up there, so we need only check whether the vertex we arrive at 
+                is a universal sink.
+            </p>
+
+            <code-box data-codeId="UniversalSinkExerciseSolution"><pre>bool hasUniversalSink(Graph* g) {
+    if (!g->isDirected()) return false; // Arguably true if g only has 1 node
+    std::size_t node = 0;
+    while (true) {
+        std::size_t next;
+        for (next = node + 1; next < g->size(); ++next) {
+            if (g->hasEdge(node, next)) break;
+        }
+        if (next == g->size()) break;
+        node = next;
+    }
+    for (std::size_t i = 0; i < g->size(); ++i) {
+        if (g->hasEdge(node, i)) return false;
+        if (i != node && !g->hasEdge(i, node)) return false;
+    }
+    return true;
+}</pre></code-box>
+
+
+
+        </div> <!-- /.content -->
+        <script type="text/javascript" src="../codeblock.js"></script>
+    </body>
+</html>
