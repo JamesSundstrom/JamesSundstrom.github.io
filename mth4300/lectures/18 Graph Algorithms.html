@@ -1,0 +1,158 @@
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Lecture 18: Graph Algorithms</title>
+        <link rel="stylesheet" href="../style.css">
+    </head>
+    <body>
+        <script>
+            window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']]
+            }
+            };
+        </script>
+        <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
+        <div class="top-bar"><a href="../mth4300.html">🏠 Back to Math 4300 homepage</a>
+        </div>
+        <div class="content">
+            <h1>Lecture 18: Graph Algorithms</h1>
+
+            <h2>Topological Sort</h2>
+
+            <p>
+                One important algorithm that we mentioned in the previous lecture is topological sorting, i.e., 
+                sorting the nodes of a directed graph so that $u$ comes before $v$ whenever $(u, v)$ is an edge 
+                of the graph. This can be important for scheduling events, when one event being completed can be a 
+                prerequisite for another event to begin. We represent this by a graph where the events are 
+                vertices and there is an edge $(u, v)$ if $u$ must be completed before $v$. Then a topological sort 
+                of the graph gives a valid ordering of events.
+            </p>
+
+            <p>
+                Note that a topological sort need not be unique. For example, if there are two vertices with in-degree 
+                0, then either one of them can be first in the topological sort.
+            </p>
+
+            <p>
+                Topological sorting only applies to directed graphs. It doesn't even make sense to ask for a 
+                topoloical sort of an undirected graph; if an undirected graph has a node $(u, v)$, does $u$ 
+                come before $v$ or does $v$ come before $u$?
+            </p>
+
+            <p>
+                Furthermore, not all directed graphs can be topologically sorted. If the graph contains a cycle, 
+                (meaning that you can follow edges and end up back at the same vertex where you started), then 
+                obviously it's impossible to topologically sort the graph: a cycle $v_0 \to v_1 \to \dotsb \to v_0$ 
+                would imply that $v_0$ has to be sorted before $v_0$, which is nonsense. Fortunately, this is the 
+                only obstruction to topological sorting: any DAG (directed acyclic graph) can be topologically 
+                sorted.
+            </p>
+
+            <p>
+                This means that you need to be careful when writing code for topological sorting. You will 
+                generally need to write a little extra code to handle the case where no topological sort 
+                exists because there is a cycle. But on the bright side, it means that we actually get 
+                two algorithms in one: any topological sorting algorithm also becomes a cycle-detection 
+                algorithm.
+            </p>
+
+            <p>
+                There are two main algorithms for topological sorting:
+            </p>
+
+            <h2>DFS for topological sorting</h2>
+
+            <p>
+                DFS is a natural choice for topological sorting, because the idea of DFS is to follow 
+                the edges as deep as possible. Here, ``as deep as possible'' means a vertex that does 
+                not point to any other vertices, which means that it can be the last vertex in our 
+                topological sort. More generally, we ``finish'' processing a vertex in DFS only after 
+                we finish processing all the nodes that it points to. Thus, whenever we finish processing 
+                a vertex, we can insert it in the front of our topological sort, secure in the knowledge 
+                that this puts it in front of every vertex that it needs to be in front of. 
+            </p>
+
+            <p>
+                There's only one catch: running DFS like this naively can give an invalid topological 
+                sort if there's a cycle. The problem is that when naive DFS reaches a vertex that it's 
+                already found, it doesn't know whether it was found as part of the current search 
+                (meaning that we've found a cycle), or whether the vertex was found as part of an 
+                earlier, unrelated search (which is fine). This is where the trick that was mentioned 
+                last lecture becomes important: instead of simply marking vertices as found or not 
+                found, we mark them as white, gray, or black so that we can distinguish the two types 
+                of "found."
+            </p>
+
+            <p>
+                Here's an example of topological sorting using DFS. (To shorten the example, we'll 
+                use a simplified <code>DirectedGraph</code> class that removes features not needed 
+                for this example.) For this example, if we detect a cycle we simply return an 
+                empty list to indicate that the sorting is impossible; in the real world, we might 
+                want something more complicated, such as a sorting of whichever vertices are sortable.
+            </p>
+
+            <code-box data-codeId="topologicalSortViaDFS"><pre>#include &lt;vector>
+#include &lt;list>
+#include &lt;algorithm>
+
+class DirectedGraph {
+private:
+    std::size_t size_;
+    std::vector&lt;std::list&lt;std::size_t>> adj;
+    enum struct Color {White, Gray, Black};
+    bool topologicalSortHandler(std::size_t i,
+                                std::list&lt;std::size_t>& sorted,
+                                std::vector&lt;Color>& found) const;
+public:
+    DirectedGraph(std::size_t size) : 
+        size_{size}, adj(size, std::list&lt;std::size_t>()) {}
+    std::size_t size() const { return size_; }
+    void addEdge(std::size_t i, std::size_t j) {
+        if (std::find(adj[i].begin(), adj[i].end(), j) != adj[i].end()) return;
+        adj[i].push_back(j);
+    }
+    std::list&lt;std::size_t> adjacent(std::size_t i) const {return adj[i];}
+    std::list&lt;std::size_t> topologicalSort() const;
+};
+
+// Return a list in topologically-sorted order, if possible.
+// Return an empty list if not possible (because there is a cycle)
+std::list&lt;std::size_t> DirectedGraph::topologicalSort() const {
+    std::list&lt;std::size_t> sorted;
+    std::vector&lt;Color> found(size_, Color::White);
+    std::size_t src = 0;
+    while (src < size_) {
+        while (found[src] == Color::Black) ++src;
+        bool foundCycle = topologicalSortHandler(src, sorted, found);
+        if (foundCycle) return {};
+        ++src;
+    }
+    return sorted;
+}
+
+// Return a bool that indicates whether a cycle was discovered
+bool DirectedGraph::topologicalSortHandler(std::size_t u,
+                                           std::list&lt;std::size_t>& sorted,
+                                           std::vector&lt;Color>& found) const {
+    found[u] = Color::Gray;
+    for (int v : adjacent(u)) {
+        if (found[v] == Color::Gray) return true; // Stop if cycle detected
+        if (found[v] == Color::White) {
+            bool result = topologicalSortHandler(v, sorted, found);
+            if (result == true) return true; // Stop if cycle detected
+        }
+    }
+    sorted.push_front(u);
+    found[u] = Color::Black;
+    return false;
+}</pre></code-box>
+
+        
+
+
+        </div> <!-- /.content -->
+        <script type="text/javascript" src="../codeblock.js"></script>
+    </body>
+</html>
