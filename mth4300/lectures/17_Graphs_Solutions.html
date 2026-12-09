@@ -6,6 +6,14 @@
         <link rel="stylesheet" href="../style.css">
     </head>
     <body>
+        <script>
+            window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']]
+            }
+            };
+        </script>
+        <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
         <div class="top-bar"><a href="../mth4300.html">🏠 Back to Math 4300 homepage</a>
         </div>
         <div class="content">
@@ -65,6 +73,35 @@
     }
     return true;
 }</pre></code-box>
+
+
+            <h2 id="BFSExercise">
+                BFS Exercise
+                <span style="font-weight: normal; font-size: 1rem;">
+                    (<a href="17_Graphs.html#BFSExercise">Back to lecture</a>)
+                </span>
+            </h2>
+
+            <p>
+                Before you run the above code, draw the given graph $G$, and use it to draw the 
+                breadth-first tree by hand. Predict what the above code will print before you 
+                run it.
+            </p>
+
+            <p>
+                <b>Solution:</b> The paths $0 \to 1 \to 3$ and $0 \to 2 \to 4$ give us the shortest 
+                paths to 1, 2, 3, and 4, respectively. The vertex 0 trivially has no predecessor 
+                because it is the starting vertex, and the vertex 5 has no predecessor because nothing 
+                points to it. They both get the out-of-range value 6 (the number of vertices) as their 
+                "predecessor" to indicate this. Therefore the output is:
+            </p>
+
+            <code><pre>0: 6
+1: 0
+2: 0
+3: 1
+4: 2
+5: 6</pre></code>
 
 
 
