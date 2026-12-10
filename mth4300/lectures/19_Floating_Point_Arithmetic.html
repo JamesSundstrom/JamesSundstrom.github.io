@@ -1,0 +1,133 @@
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Lecture 19: Floating Point Arithmetic</title>
+        <link rel="stylesheet" href="../style.css">
+    </head>
+    <body>
+        <script>
+            window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']]
+            }
+            };
+        </script>
+        <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
+        <div class="top-bar"><a href="../mth4300.html">🏠 Back to Math 4300 homepage</a>
+        </div>
+        <div class="content">
+            <h1>Lecture 19: Floating Point Arithmetic</h1>
+
+            <h2>Floating Point Representations</h2>
+
+            <p>
+                How does a computer store a real number? The short answer is "in binary," but that doesn't really 
+                answer the question. After all, it doesn't tell us how binary data like 10101010101010011100101111000101
+                would get converted to a real number. 
+            </p>
+
+            <p>
+                The obvious (but wrong) answer would be to choose somewhere to insert the decimal (or we should say, 
+                binary) point; maybe 10101010101010011100101111000101 gets interpreted as 1010101010101001.1100101111000101.
+                But this would mean that we can't represent very large or very small numbers; the largest number we can 
+                represent is 1111111111111111.1111111111111111 (or maybe not even that, if one bit needs to be 
+                reserved as a sign bit). If the user wants to work with very large numbers, they can't, because many bits of the 
+                memory allocation to store this number are being used to store the digits after the point. To add insult to injury,
+                if the user is working with extremely large numbers, there's a decent chance that those bits far to the right of 
+                the point won't even be important in the calculation, so we're wasting memory on often-insignificant digits.
+            </p>
+
+            <p>
+                The solution is to use what's called a <i>floating-point representation</i>. (Which explains why one of the 
+                built-in real number types in C++ is called <code>float</code>.) You can look up the details if you want, 
+                but it's essentially scientific notation: we represent the number in the form $s \cdot 2^e$, so that if 
+                we want to deal with very large or very small numbers, we can make $e$ a large positive or negative number, and 
+                $s$ contains the same number of significant figures either way.
+            </p>
+
+            <p>
+                Now we can represent extremely large and extremely small numbers with the same data type, and this usually 
+                works well. However, you need to keep in mind that there's still only a finite amount of memory used to 
+                store $s$, so unless the binary representation of $s$ terminates, $s$ will always need to be rounded in 
+                order to be stored this way. Sometimes, this leads to unexpected results. For example, the below 
+                program prints <code>false</code>:
+            </p>
+
+            <code-box data-codeId="0.3plus0.6eq0.9"><pre>#include &lt;iostream>
+
+int main() {
+    std::cout << std::boolalpha << (0.3 + 0.6 == 0.9) << std::endl;
+}</pre></code-box>
+
+            <p>
+                The numbers 0.3, 0.6, and 0.9 all need to be rounded in order to be represented as floating-point 
+                numbers. Unfortunately, the way it works out in this example, the rounds don't cancel each other 
+                out, so <code>0.3 + 0.6</code> does not come out equal to <code>0.9</code>.
+            </p>
+
+            <p>
+                We can exploit this to create a subtler bug: the below program prints <code>0 0.3 0.6 0.9</code>, 
+                even though you would not expect the <code>0.9</code> to print. With the rounding, 
+                <code>0.3 + 0.3 + 0.3</code> comes out slightly less than <code>0.9</code>, so the loop doesn't 
+                terminate at that step like it should.
+            </p>
+
+            <code-box data-codeId="doubleLoopBug"><pre>#include &lt;iostream>
+
+int main() {
+    for (double x = 0.0; x < 0.9; x += 0.3)
+        std::cout << x << ' ';
+}</pre></code-box>
+
+                <p>
+                    The lesson here is that you should virtually never compare floating-point numbers (floats or doubles) 
+                    directly if there's a chance that they'll be close to each other. If you need to check whether two 
+                    floating-point numbers are equal, you can build in a little margin of error (e.g., consider them 
+                    equal if they're within 0.0001% of each other). Alternatively, store your data as an int and only 
+                    convert it to a floating-point number when needed. For example, if you're writing software to handle 
+                    money, you could store data in cents instead of dollars, so that everything is stored as an integer, 
+                    only converting to a floating-point number for display purposes. (This is how some financial software 
+                    works; another option is to use a <code>Decimal</code> type designed to store base-10 numbers without 
+                    rounding.)
+                </p>
+
+                <h2>Catastrophic Cancellation</h2>
+
+                <p>
+                    Above, we saw that the rounding inherent in floating-point numbers can lead to small errors. But it 
+                    can lead to big errors too, in a situation called <i>catastrophic cancellation</i>. 
+                </p>
+
+                <p>
+                    When we store a number as a floating-point number, usually we don't care that it's being rounded, 
+                    because the bits that are retained are much more significant. But if we subtract two numbers that 
+                    are close together, all those significant bits can cancel out, and suddenly we need the insignificant 
+                    bits that were rounded away. For example, consider the below program that attempts to estimate
+                    $\lim_{x\to0} (\sin x - x)/x^3$ by plugging a number close to 0 into the function. We know from 
+                    Calc II that this limit is $-1/6$. (The easiest way to solve the limit is to use the Maclaurin 
+                    series for $\sin x$, though you could also do it with l'Hopital's rule.) However, the program 
+                    gives us an estimate of $0$.
+                </p>
+
+                <code-box data-codeId="catastrophicCancellation"><pre>#include &lt;cmath>
+#include &lt;iostream>
+
+int main() {
+    double x = 1e-8;
+    std::cout << (std::sin(x) - x) / (x*x*x) << std::endl;
+}</pre></code-box>
+
+                <p>
+                    The problem is that (as we know from Calc I) $\sin x \approx x$ when $x \approx 0$, so 
+                    <code>std::sin(x) - x</code> suffers from catastrophic calculation; the numbers being 
+                    subtracted are so close that the difference between them depends on the bits that 
+                    were rounded away, so the computer thinks they're equal and gets a difference of 0.
+                </p>
+            
+
+
+        </div> <!-- /.content -->
+        <script type="text/javascript" src="../codeblock.js"></script>
+    </body>
+</html>

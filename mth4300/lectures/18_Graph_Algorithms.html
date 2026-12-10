@@ -62,7 +62,7 @@
                 There are two main algorithms for topological sorting:
             </p>
 
-            <h2>DFS for topological sorting</h2>
+            <h3>DFS for topological sorting</h3>
 
             <p>
                 DFS is a natural choice for topological sorting, because the idea of DFS is to follow 
@@ -175,12 +175,331 @@ int main() {
 }
 </pre></code-box>
 
-        <p>
-            This prints "8 7 6 3 1 0 5 4 2", which you can check is a valid topological sorting 
-            of the given graph. If you uncomment <code>g.addEdge(4, 3)</code>, that creates a 
-            cycle, and you can check that the code also detects that correctly (by printing a 
-            blank line).
-        </p>
+            <p>
+                This prints "8 7 6 3 1 0 5 4 2", which you can check is a valid topological sorting 
+                of the given graph. If you uncomment <code>g.addEdge(4, 3)</code>, that creates a 
+                cycle, and you can check that the code also detects that correctly (by printing a 
+                blank line).
+            </p>
+
+            <h3>Kahn's algorithm for topological sorting</h3>
+
+            <p>
+                The idea behind Kahn's algorithm is fairly simple. We know that the vertex that comes 
+                first in a topological sort must have in-degree zero, and conversely that any vertex 
+                of in-degree zero can be chosen as the first in a topological sort. This lets us 
+                choose the first vertex (assuming there is a vertex of in-degree zero, which might fail 
+                if there is a cycle). If there are multiple vertices of in-degree zero, we might even 
+                be able to move multiple vertices to the beginning of our sort. Continuing in this 
+                fashion, once we've sorted a few vertices, the vertex that comes next must be a 
+                vertex that has in-degree zero if we count only edges coming from vertices that 
+                haven't been sorted yet. (You can think of a vertex that has been sorted as a 
+                prerequisite that has been completed, so it no longer blocks the following vertex.) 
+            </p>
+
+            <p>
+                Thus we need only keep track of the in-degree of each vertex, and whenever a vertex 
+                has in-degree zero, we add it to the sort and "remove" it from the graph so that its 
+                outgoing edges no longer count toward the in-degree of other vertices. 
+            </p>
+            <p>
+                It's not hard to convince yourself that this process must succeed if a topological 
+                sort is possible (i.e., the graph is a DAG); of course, any topological sorting 
+                algorithm must fail if there is a cycle. Specifically, any vertex that is part of a 
+                cycle will never have its in-degree drop to zero, so it will never be sorted. 
+                Therefore, Kahn's algorithm also provides cycle-detection: if all the vertices are 
+                sorted, then there is no cycle, whereas if some vertices are unsorted, there is a 
+                cycle. When there is a cycle, Kahn's algorithm still sorts as much as it can, i.e., 
+                it returns a topological sorting of all the vertices that are not blocked by a 
+                prerequisite that is uncompletable because it's part of a cycle.
+            </p>
+
+            <p>
+                In the below version of Kahn's algorithm, the algorithm returns this "as much as 
+                possible" sort; the caller is thus responsible for checking whether the size of the 
+                topologically-sorted list is equal to the full size of the graph, to know whether 
+                the graph was able to be topologically sorted.
+            </p>
+
+            <code-box data-codeId="KahnsAlgorithm"><pre>#include &lt;vector>
+#include &lt;list>
+#include &lt;queue>
+#include &lt;algorithm>
+
+class DirectedGraph {
+private:
+    std::size_t size_;
+    std::vector&lt;std::list&lt;std::size_t>> adj;
+public:
+    DirectedGraph(std::size_t size) : 
+        size_{size}, adj(size, std::list&lt;std::size_t>()) {}
+    std::size_t size() const { return size_; }
+    void addEdge(std::size_t i, std::size_t j) {
+        if (std::find(adj[i].begin(), adj[i].end(), j) != adj[i].end()) return;
+        adj[i].push_back(j);
+    }
+    std::list&lt;std::size_t> adjacent(std::size_t i) const {return adj[i];}
+    std::list&lt;std::size_t> topologicalSort() const;
+};
+
+// Return a list in topologically-sorted order, if possible.
+// Return an empty list if not possible (because there is a cycle)
+std::list&lt;std::size_t> DirectedGraph::topologicalSort() const {
+    // Calculate in-degree of each vertex
+    std::vector&lt;std::size_t> indegree(size_, 0);
+    for (std::size_t i = 0; i < size_; ++i) {
+        for (std::size_t j : adjacent(i)) ++indegree[j];
+    }
+    // Queue up vertices of in-degree zero
+    std::queue&lt;std::size_t> q;
+    for (std::size_t i = 0; i < size_; ++i) {
+        if (indegree[i] == 0) q.push(i);
+    }
+    // Add each vertex in the queue to the sort, update neighbors'
+    // in-degrees, and enqueue them if the in-degree becomes 0.
+    std::list&lt;std::size_t> sorted;
+    while (!q.empty()) {
+        std::size_t i = q.front();
+        q.pop();
+        sorted.push_back(i);
+        for (std::size_t j : adjacent(i)) {
+            if (--indegree[j] == 0) q.push(j);
+        }
+    }
+    return sorted;
+}</pre></code-box>
+
+            <p>
+                We can test this on the same graph as we used to test DFS topological sort (code repeated here for 
+                convenience):
+            </p>
+
+            <code-box data-codeId="testKahnTopoSort"><pre>#include &lt;iostream>
+
+int main() {
+    DirectedGraph g(9);
+    g.addEdge(3, 0);
+    g.addEdge(3, 2);
+    g.addEdge(7, 2);
+    g.addEdge(0, 2);
+    g.addEdge(0, 5);
+    g.addEdge(8, 5);
+    g.addEdge(8, 6);
+    g.addEdge(6, 4);
+    g.addEdge(5, 4);
+    //g.addEdge(4, 3);
+    auto sorted = g.topologicalSort();
+    for (std::size_t i : sorted) 
+        std::cout << i << ' ';
+    std::cout << std::endl;
+    return 0;
+}
+</pre></code-box> 
+
+            <p>
+                When we run the above code, it prints "<code>1 3 7 8 0 6 2 5 4</code>"; you can check that this 
+                is a valid topological sorting of the graph, even though it's very different from the sorting 
+                that our DFS algorithm found. If you uncomment <code>g.addEdge(4, 3);</code> to create a cycle, 
+                it prints "<code>1 7 8 6</code>"; all the other vertices are unsortable because of the cycle.
+            </p>
+
+            <h2>Shortest Path Algorithms</h2>
+
+            <p>
+                A <i>weighted graph</i> is a graph in which each edge is assigned a number, called a <i>weight</i>. 
+                We usually think of the weights as being the "cost" of travelling along that edge. 
+                We'll represent the weight of the edge $u\to v$ (if it exists) by $w(u, v)$. For example, in 
+                a GPS program where locations are represented by vertices and edges represent the ability to 
+                travel directly from one location to another, the weights might be the program's estimate of 
+                how long it will take you to travel that route. Naturally, we want the GPS to give us the shortest
+                route from our current location to our destination, which corresponds to a set of edges forming a 
+                path to the destination with the lowest total weight. 
+            </p>
+
+            <p>
+                Such a problem is called a <i>shortest-path problem</i>. (More precisely, we can call it a 
+                <i>single-source shortest-path problem</i> if we wish to emphasize that we have a specific 
+                starting point in mind.) There are several algorithms that exist to solve shortest-path 
+                problems.
+            </p>
+            
+            <h3>Relaxation</h3>
+
+            <p>
+                Essentially all shortest-path algorithms are based on the concept of <i>relaxation</i>. 
+                We keep track of the shortest distance $d(v)$ that we've found from the source 
+                vertex to every other vertex $v$. Then for each edge $u \to v$, we check whether 
+                we get a shorter path to $v$ by routing through $u$. In other words, $d(u) + w(u, v) < d(v)$,
+                then routing through $u$ gives us a shorter path to $v$, and we need to update $d(v)$.
+            </p>
+
+            <p>
+                By applying this operation repeatedly, we can eventually be sure that we've found the shortest 
+                path from our source vertex to any other (reachable) vertex.
+            </p>
+
+            <p>
+                Note that even if we only want to find the shortest path to one vertex, we will generally need 
+                to find the shortest path to all the vertices; after all, if we don't know the shortest distance 
+                to $u$, how can we rule out the possibility that the shortest path to $v$ goes through $u$? 
+            </p>
+
+            <h3>Dijkstra's algorithm</h3>
+
+            <p>
+                Dijkstra's algorithm finds the shortest path from a given source vertex to every other (reachable) 
+                vertex in the graph. It works for weighted graphs where all the weights are nonnegative. (Of course, 
+                this is common in the real world; in the GPS example, a negative weight would mean that a certain 
+                road makes you travel back in time.)
+            </p>
+
+            <p>
+                Dijkstra's algorithm is essentially a weighted version of BFS. BFS find the vertices in order of their 
+                distance from the source vertex, and Djikstra's algorithm does the same thing. The difference is that 
+                for Dijkstra's algorithm, we need to take the weights into account, so that the vertices adjacent to 
+                the source are not necessarily all the nearest vertices.
+            </p>
+
+            <code-box data-codeId="Dijkstra"><pre>#include &lt;vector>
+#include &lt;list>
+#include &lt;queue>
+#include &lt;algorithm>
+#include &lt;limits>
+
+class WeightedDirectedGraph {
+private:
+    std::size_t size_;
+    struct Edge {
+        std::size_t end;
+        double weight;
+    };
+    std::vector&lt;std::list&lt;Edge>> adj;
+public:
+    WeightedDirectedGraph(std::size_t size) : 
+        size_{size}, adj(size, std::list&lt;Edge>()) {}
+    std::size_t size() const { return size_; }
+    void addEdge(std::size_t i, std::size_t j, double weight) {
+        auto it = std::find_if(adj[i].begin(), adj[i].end(), 
+            [j](Edge e) {return e.end == j;} ); 
+        if (it == adj[i].end()) adj[i].push_back({j, weight});
+        else it->weight = weight;
+    }
+    std::vector&lt;double> dijkstra(std::size_t src) const;
+};
+
+std::vector&lt;double> WeightedDirectedGraph::dijkstra(std::size_t src) const {
+    // Setup
+    std::vector&lt;double> dist(size_, std::numeric_limits&lt;double>::infinity());
+    std::priority_queue&lt;std::pair&lt;double, std::size_t>, 
+                        std::vector&lt;std::pair&lt;double, std::size_t>>,
+                        std::greater&lt;std::pair&lt;double, std::size_t>>> pq;
+    dist[src] = 0;
+    pq.push({0, src});
+
+    // Repeatedly ind the next-nearest vertex, and relax its outgoing edges
+    while (!pq.empty()) {
+        auto next = pq.top();
+        pq.pop();
+        double d = next.first;
+        std::size_t v = next.second;
+        if (d > dist[v]) continue; // Already found a shorter path
+        for (Edge e : adj[v]) {
+            if (dist[v] + e.weight < dist[e.end]) {
+                dist[e.end] = dist[v] + e.weight;
+                pq.push({dist[e.end], e.end});
+            }
+        }
+    }
+    return dist;
+}</pre></code-box>
+
+            <p>
+                Here's an example to test this code:
+            </p>
+
+            <code-box data-codeId="testDijkstra"><pre>#include &lt;iostream>
+int main() {
+    const std::size_t Size = 4;
+    WeightedDirectedGraph g(Size);
+    g.addEdge(0, 1, 1);
+    g.addEdge(1, 3, 2);
+    g.addEdge(0, 3, 4);
+    g.addEdge(2, 0, 1);
+    auto d = g.dijkstra(0);
+    for (std::size_t i = 0; i < Size; ++i) {
+        std::cout << i << ": " << d[i] << std::endl;
+    }
+}</pre></code-box>
+
+            <p>When it is run, this code prints:</p>
+
+            <p><pre>0: 0
+1: 1
+2: inf
+3: 3</pre></p>
+
+            <p>
+                You can check that this makes sense: 0 is the source, so naturally it's a distance 0 from itself. 
+                The shortest path to vertex 1 is the direct path $0 \to 1$ which has weight 1. The shortest path 
+                to vertex 3 is the path $0 \to 1 \to 3$ (even though there's a direct edge $0 \to 3, it has a 
+                higher weight). Finally, there's no path from 0 to 2, so the distance from 0 to 2 is infinite.
+            </p>
+
+            <p>
+                Some interesting things to note about this code:
+            </p>
+
+            <ul>
+                <li>
+                    The first time that we find a path to a vertex $v$, that path is automatically the shortest path 
+                    that we've found so far. Therefore we populate the distance vector with $\infty$ at the start, so 
+                    that however long the path we've found is, we know that it will be less than the current "distance,"
+                    so it will be accepted as a valid current path. The <code>limits</code> header provides
+                    <code>std::numeric_limits&lt;double>::infinity()</code>.
+                </li>
+                <li>
+                    We want our priority queue to be a min-heap rather than the usual max-heap, because the highest-priority 
+                    path is the shortest path. We provide the comparator <code>std::greater</code> to say that paths 
+                    should be provided using <code>></code> rather than the usual <code>&lt;</code>. (As a
+                    potentially-confusing side effect, this requires us to explicitly state that we want the 
+                    underlying container for the priority queue to be a <code>std::vector</code>, since there's no 
+                    constructor that specifies the comparator without specifying the container.)
+                </li>
+            </ul>
+
+            <h3>Negative edge weights</h3>
+
+            <p>
+                As mentioned above, Dijkstra's algorithm only works for graphs with non-negative edge weights. The 
+                algorithm essentially assumes that the shortest path we've found so far must be the shortest path 
+                to its ending vertex, but that's not necessarily true with negative edge weights: a longer-seeming 
+                path could end up shorter if it later reduces its weight by passing through negative-weight edges.
+            </p>
+
+            <p>
+                Negative edge weights also raise another possible issue. If there's a cycle with a negative total weight, 
+                then there may not be a shortest path at all -- you can keep making the path shorter and shorter by repeatedly 
+                going around the cycle with negative total weight to repeatedly reduce the total weight of your path.
+            </p>
+
+            <p>
+                However, assuming there are no such negative cycles, it's still possible to find shortest paths, just not 
+                using Dijkstra's algorithm. 
+            </p>
+
+            <h3>Bellman-Ford algorithm</h3>
+
+            <p>
+                The Bellman-Ford algorithm works to find the shortest path on a graph with negative edge weights.
+                The idea is fairly simple: if the graph has $V$ vertices, reduce every edge $V-1$ times. Since every 
+                shortest path has at most $V-1$ edges, this is enough to guarantee that we've found the shortest 
+                path to every vertex (if it exists).
+            </p>
+
+            <h2>Bellman-Ford Exercise</h2>
+
+            <p>Using the <code>WeightedDirectedGraph</code> class above, write a function that runs the Bellman-Ford 
+            algorithm. </p>
 
 
         </div> <!-- /.content -->
