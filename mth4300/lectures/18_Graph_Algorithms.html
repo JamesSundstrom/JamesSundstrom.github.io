@@ -441,7 +441,7 @@ int main() {
             <p>
                 You can check that this makes sense: 0 is the source, so naturally it's a distance 0 from itself. 
                 The shortest path to vertex 1 is the direct path $0 \to 1$ which has weight 1. The shortest path 
-                to vertex 3 is the path $0 \to 1 \to 3$ (even though there's a direct edge $0 \to 3, it has a 
+                to vertex 3 is the path $0 \to 1 \to 3$ (even though there's a direct edge $0 \to 3$, it has a 
                 higher weight). Finally, there's no path from 0 to 2, so the distance from 0 to 2 is infinite.
             </p>
 
@@ -491,7 +491,7 @@ int main() {
 
             <p>
                 The Bellman-Ford algorithm works to find the shortest path on a graph with negative edge weights.
-                The idea is fairly simple: if the graph has $V$ vertices, reduce every edge $V-1$ times. Since every 
+                The idea is fairly simple: if the graph has $V$ vertices, relax every edge $V-1$ times. Since every 
                 shortest path has at most $V-1$ edges, this is enough to guarantee that we've found the shortest 
                 path to every vertex (if it exists).
             </p>
