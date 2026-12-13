@@ -15,32 +15,98 @@
                 const problemFile = "./Final_Exam_Practice.html"
             </script>
 
-            <!---
+            <soln-h2></soln-h2>
+
+            <p>
+                How long does the below function take to determine whether $n$ is prime? Express your answer 
+                in the form $O(n^a)$, where $a$ is as small as possible. (Yes, this function could be made 
+                more efficient, but that's not the point of this problem.)
+            </p>
+
+            <code-box data-codeId="bigOOfIsPrime"><pre>bool isPrime(int n) {
+    if (n < 2) return false;
+    for (int d = 2; d < n; ++d) {
+        if (n % d == 0) return false;
+    }
+    return true;
+}</pre></code-box>
+
+            <p>
+                <b>Answer:</b> $O(n)$. In the worst-case scenario, the main loop requires $n-2 = O(n)$ trial divisions, 
+                each of which takes $O(1)$ time. Therefore the total time needed is $O(n \cdot 1) = O(n)$.
+            </p>
 
             <soln-h2></soln-h2>
 
             <p>
-                What does the following code print?
+                Suppose you have two vectors of ints, called <code>guesses</code> and <code>answers</code>, 
+                each of length $n$. You want to write code that counts how many of the numbers in 
+                <code>guesses</code> appear anywhere in <code>answers</code>.
             </p>
 
-            <code-box data-codeId="Problem1"><pre>#include &lt;iostream&gt;
+            <ol>
+                <li>
+                    If you write brute-force code that checks every number in <code>guesses</code> against 
+                    every number in <code>answers</code>, how long (in big-$O$ notation) will your code 
+                    take?
 
+                    <p>
+                        <b>Answer:</b> $O(n^2)$. In the worst-case scenario, each of the $n$ guesses must be 
+                        checked against each of the $n$ answers, for a total of $n^2$ comparisons.
+                    </p>
+                </li>
+                <li>
+                    Now assume that <code>answers</code> is sorted, and that you instead run a binary 
+                    search for each element of <code>guesses</code>. How long (in big-$O$ notation) will 
+                    your code take?
+
+                    <p>
+                        <b>Answer:</b> $O(n \log n)$. The code runs $n$ binary searches, each of which takes 
+                        $O(\log n)$ time. Therefore the total time is $O(n \log n)$.
+                    </p>
+                </li>
+                <li>
+                    Write a solution that runs in $O(n)$ time, on average.
+
+                    <p>
+                        <b>Answer:</b> Use <code>std::unordered_set</code>. We know that insertion and lookup 
+                        each take $O(1)$ time, on average. Therefore, the $n$ insertions to create the set and 
+                        the $n$ subsequent lookups each take $O(n)$ time. 
+                    </p>
+
+                    <p>
+                        Note that the below code checks whether a guess appears in the set of answers using 
+                        <code>answerSet.contains(guess)</code>. This is valid in C++20 or later (and you may 
+                        use it on the exam). If you want your code to be compatible with earlier versions of 
+                        C++, you can use <code>answerSet.find(guess) != answerSet.end()</code> instead. 
+                        Do <b>not</b> use <code>std::find</code>; that is designed to work for any 
+                        container, so it runs a slower linear search rather than taking advantage of the 
+                        hash table structure of the <code>std::unordered_set</code> to run in (average) $O(1)$.
+                    </p>
+
+                    <code-box data-codeId="guessesAnswersSolution"><pre>#include &lt;vector>
+#include &lt;unordered_set>
+
+int countCorrectGuesses(std::vector&lt;int> guesses, std::vector&lt;int> answers) {
+    std::unordered_set&lt;int> answerSet;
+    int count = 0;
+    for (int answer : answers) answerSet.insert(answer);
+    for (int guess : guesses) {
+        if (answerSet.contains(guess)) { // Valid in C++20 or later
+            ++count;
+        }
+    }
+    return count;
+}
+
+// For testing
+#include &lt;iostream>
 int main() {
-    ColoredPoint p(2, 3, "Red");
-    return 0;
+    std::vector&lt;int> guesses = {1, 2, 3, 4}, solutions = {2, 4, 6, 8};
+    std::cout << countCorrectGuesses(guesses, solutions) << std::endl; // 2
 }</pre></code-box>
-
-            <p><b>Answer:</b></p>
-            <p><code><pre>Deleting Red 
-Deleting (2, 3)</pre></code></p>
-
-            <p> 
-                When the program finishes, <code>p</code> goes out of scope and is automatically deleted. First, the destructor of the 
-                derived class <code>ColoredPoint</code> is called. After that, the destructor of the base class <code>Point</code> 
-                is called.
-            </p>
-
-            -->
+                </li>
+            </ol>
 
 
 

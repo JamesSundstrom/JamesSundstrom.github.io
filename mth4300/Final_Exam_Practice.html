@@ -118,14 +118,51 @@
                 it's not needed, such as by using <code>std::vector</code> instead of C-style arrays. But if your code should follow the 
                 Rule of Five and doesn't, there would be a penalty for that.)
             </p>
-            
+
+            -->
+
+
             <prob-h2></prob-h2>
 
             <p>
-                What does the following code print?
+                How long does the below function take to determine whether $n$ is prime? Express your answer 
+                in the form $O(n^a)$, where $a$ is as small as possible. (Yes, this function could be made 
+                more efficient, but that's not the point of this problem.)
             </p>
 
-            -->
+            <code-box data-codeId="bigOOfIsPrime"><pre>bool isPrime(int n) {
+    if (n < 2) return false;
+    for (int d = 2; d < n; ++d) {
+        if (n % d == 0) return false;
+    }
+    return true;
+}</pre></code-box>
+
+            <prob-h2></prob-h2>
+
+            <p>
+                Suppose you have two vectors of ints, called <code>guesses</code> and <code>answers</code>, 
+                each of length $n$. You want to write code that counts how many of the numbers in 
+                <code>guesses</code> appear anywhere in <code>answers</code>.
+            </p>
+
+            <ol>
+                <li>
+                    If you write brute-force code that checks every number in <code>guesses</code> against 
+                    every number in <code>answers</code>, how long (in big-$O$ notation) will your code 
+                    take?
+                </li>
+                <li>
+                    Now assume that <code>answers</code> is sorted, and that you instead run a binary 
+                    search for each element of <code>guesses</code>. How long (in big-$O$ notation) will 
+                    your code take?
+                </li>
+                <li>
+                    Write a solution that runs in $O(n)$ time, on average.
+                </li>
+            </ol>
+
+
            
 
         </div> <!-- /.content -->
