@@ -108,7 +108,45 @@ int main() {
                 </li>
             </ol>
 
+            <prob-h2></prob-h2>
 
+            <p>
+                Consider the directed graph shown below. 
+            </p>
+            
+            <center><img src="topoSortProblem.png" alt="A DAG for you to topologically sort"></center>
+
+            <p>
+                In both of the below problems, assume that whenever the algorithm requires us to make an 
+                arbitrary choice of node, we choose the smallest-possible number first. (E.g., the DFS 
+                will first begin at node 0.)
+            </p>
+
+            <ol>
+                <li>
+                    If you use DFS to topologically sort this graph, what order will the vertices be in?
+
+                    <p>
+                        <b>Solution:</b> 4 3 6 2 1 5 0. We first perform DFS from 0, which has 
+                        out-degree 0, so that finishes immediately and sorts 0 last. Next we perform DFS from 1,
+                        which leads only to 5, so 5 must be next-to-last, and then 1 before it. Next, DFS from 
+                        2 terminates immediately since 5 is already sorted, and so on.
+                    </p>
+                </li>
+                <li>
+                    If you use Kahn's algorithm to topologically sort this graph, what order will the vertices be in?
+
+                    <p>
+                        <b>Solution:</b> 2 3 4 1 6 0 5. The vertices 2, 3, 4 have in-degree 0, so they get sorted first. 
+                        Removing vertex 2 doesn't cause any vertices' in-degrees to drop to 0, so nothing else gets 
+                        added to the sorted list there. Next, removing 3 causes 1 and 6 to have in-degree 0, so they get  
+                        sorted. Next, removing 4 causes 0 to have in-degree 0, so it gets sorted next. When we 
+                        remove vertex 1, vertex 5 finally has in-degree 0, so it gets sorted last.
+                    </p>
+                </li>
+            </ol>
+
+            
 
 
 
