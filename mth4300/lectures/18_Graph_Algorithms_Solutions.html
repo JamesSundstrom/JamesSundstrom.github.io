@@ -1,0 +1,51 @@
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Lecture 18: Graph Algorithms</title>
+        <link rel="stylesheet" href="../style.css">
+    </head>
+    <body>
+        <script>
+            window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']]
+            }
+            };
+        </script>
+        <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
+        <div class="top-bar"><a href="../mth4300.html">🏠 Back to Math 4300 homepage</a>
+        </div>
+        <div class="content">
+            <h1>Lecture 18 Solutions</h1>
+
+            <h2 id="BellmanFordExercise">
+                Bellman-Ford Exercise
+                <span style="font-weight: normal; font-size: 1rem;">
+                    (<a href="18_Graph_Algorithms.html#BellmanFordExercise">Back to lecture</a>)
+                </span>
+            </h2>
+
+            <p>Using the <code>WeightedDirectedGraph</code> class above, write a function that runs the Bellman-Ford 
+            algorithm. </p>
+            
+            <p><b>Solution:</b></p>
+
+            <code-box><pre>std::vector&lt;double> WeightedDirectedGraph::bellman_ford(std::size_t src) const {
+    std::vector&lt;double> dist(size_, std::numeric_lmits&lt;double>::infinity());
+    dist[src] = 0;
+    for (std::size_t c = 0; c < size_ - 1; ++c) { // Relax each edge V-1 times
+        for (std::size_t v = 0; v < size_; ++v) {
+            for (const Edge& e : adj[v]) {
+                double newDist = dist[v] + e.weight;
+                if (newDist < dist[e.end]) dist[e.end] = newDist;
+            }    
+        }
+    }
+}</pre></code-box>
+
+
+        </div> <!-- /.content -->
+        <script type="text/javascript" src="../codeblock.js"></script>
+    </body>
+</html>
