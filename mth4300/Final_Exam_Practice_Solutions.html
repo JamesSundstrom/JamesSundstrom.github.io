@@ -6,6 +6,14 @@
         <link rel="stylesheet" href="./style.css">
     </head>
     <body>
+        <script>
+            window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']]
+            }
+            };
+        </script>
+        <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
         <div class="top-bar"><a href="./mth4300.html">🏠 Back to Math 4300 homepage</a>
         </div>
         <div class="content">
@@ -177,8 +185,33 @@ int main() {
                 </li>
             </ol>
 
-            
 
+            <soln-h2></soln-h2>
+
+            <ul>
+                <li>
+                    <p>True or false? If $f(n) = O(n (\log n)^2)$, then $f(n) = O(n^2)$.</p>
+
+                    <p>
+                        <b>Solution:</b> True. As $n \to \infty$, $\log n < n^a$ for any positive power $a$, so 
+                        $n (\log n)^2 < n (n^a)^2 = n^{1+2a}$. Since $a$ can be any positive number, $2a$ can be any
+                        positive number, so this proves that $n (\log n)^2 = O(n^{1+\epsilon})$ for any $\epsilon>0$.
+                        In particular, $n (\log n)^2 = O(n^2)$, so the fact that $f(n) = O(n (\log n)^2)$ implies that 
+                        $f(n) = O(n^2)$ also.
+                    </p>
+                </li>
+                <li>
+                    <p>True or false? If $f(n) = O(n^2)$, then $f(n) = O(n (\log n)^2)$.</p>
+
+                    <p>
+                        <b>Solution:</b> False. As a counterexample, take $f(n) = n^2$. Clearly $n^2 = O(n^2)$, but 
+                        $n^2 \neq O(n (\log n)^2)$; as discussed above, $n (\log n)^2 < n^{1.5}$ for all large $n$, 
+                        but we know that $n^2 \neq O(n^{1.5})$.
+                    </p>
+                </li>
+            </ul>
+
+            
 
 
         </div> <!-- /.content -->
