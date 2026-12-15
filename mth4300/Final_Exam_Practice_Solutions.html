@@ -108,13 +108,15 @@ int main() {
                 </li>
             </ol>
 
-            <prob-h2></prob-h2>
+            <soln-h2></soln-h2>
 
             <p>
                 Consider the directed graph shown below. 
             </p>
             
-            <center><img src="topoSortProblem.png" alt="A DAG for you to topologically sort"></center>
+            <center>
+                <img src="topoSortProblem.png" alt="A DAG for you to topologically sort" style="width: 30%; height: auto;">
+            </center>
 
             <p>
                 In both of the below problems, assume that whenever the algorithm requires us to make an 
@@ -143,6 +145,35 @@ int main() {
                         sorted. Next, removing 4 causes 0 to have in-degree 0, so it gets sorted next. When we 
                         remove vertex 1, vertex 5 finally has in-degree 0, so it gets sorted last.
                     </p>
+                </li>
+            </ol>
+
+
+            <soln-h2></soln-h2>
+
+            <ol>
+                <li>
+                    If the numbers 8, 2, 5, 1, 4, 7, 9, 6, 3 are inserted into a binary search tree in that order, draw 
+                    the resulting tree.
+
+                    <p><b>Solution:</b></p>
+
+                    <center>
+                        <img src="final_exam_review_bst_part_1_solution.png" alt="BST" style="width: 30%; height: auto;">
+                    </center>
+
+                </li>
+                <li>
+                    If 5 is removed from the binary search tree, draw the resulting tree.
+
+                    <p>
+                        <b>Solution:</b> Since 5 has two children, in order to remove it, it must be replaced by its in-order 
+                        successor, which in this example is 6. Therefore the new tree looks like this:
+                    </p>
+
+                    <center>
+                        <img src="final_exam_review_bst_part_2_solution.png" alt="BST" style="width: 30%; height: auto;">
+                    </center>
                 </li>
             </ol>
 
