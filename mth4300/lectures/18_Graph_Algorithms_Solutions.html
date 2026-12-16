@@ -32,7 +32,7 @@
             <p><b>Solution:</b></p>
 
             <code-box><pre>std::vector&lt;double> WeightedDirectedGraph::bellman_ford(std::size_t src) const {
-    std::vector&lt;double> dist(size_, std::numeric_lmits&lt;double>::infinity());
+    std::vector&lt;double> dist(size_, std::numeric_limits&lt;double>::infinity());
     dist[src] = 0;
     for (std::size_t c = 0; c < size_ - 1; ++c) { // Relax each edge V-1 times
         for (std::size_t v = 0; v < size_; ++v) {
@@ -42,6 +42,7 @@
             }    
         }
     }
+    return dist;
 }</pre></code-box>
 
 
